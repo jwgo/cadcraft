@@ -406,6 +406,11 @@ impl Drawing {
     /// was set to by more than [`same_factor`] allows: a 1/4" = 1'-0" viewport saved by AutoCAD
     /// with heights 553.2384826241062 and 11.525801736253854 is 48 × (1 − 1.3e-9).
     pub fn viewport_anno_factor(&self, zoom: f64) -> f64 {
+        // Only a finite, positive zoom can round to a listed scale: at infinity
+        // the tolerance check is inf <= inf and would snap to the first scale.
+        if !zoom.is_finite() || zoom <= 0.0 {
+            return zoom;
+        }
         self.scales.iter().map(AnnoScale::factor).find(|f| (f - zoom).abs() <= 1e-6 * f.abs().max(zoom.abs())).unwrap_or(zoom)
     }
     /// Whether annotative objects that don't support the view's scale show (`ANNOALLVISIBLE`).
