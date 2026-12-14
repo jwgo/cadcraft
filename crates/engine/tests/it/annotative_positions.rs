@@ -219,3 +219,26 @@ fn in_a_viewport_grips_and_annoreset_use_the_viewport_s_scale() {
     assert!(near(shown_at(&mut s, h, "1:1"), Vec2::new(7.0, 7.0)));
     assert!(near(shown_at(&mut s, h, "1:50"), Vec2::new(7.0, 7.0)));
 }
+
+/// Through anno_view, not just the doc function: a viewport storing AutoCAD's
+/// 1/4" = 1'-0" heights (ratio 48 x (1 - 1.3e-9)) edits at exactly the listed
+/// 48 scale, so reverting the draw.rs/doc_state.rs wiring fails here.
+#[test]
+fn anno_view_takes_the_listed_scale_the_stored_heights_round_to() {
+    let mut s = Session::new();
+    s.execute("layout.set", &json!({ "name": "Layout1" })).unwrap();
+    let vp = s.execute("mview", &json!({ "p1": [0, 0], "p2": [200, 100] })).unwrap();
+    let vh = vp["viewports"][0].as_str().and_then(Handle::parse_hex).unwrap();
+    s.execute("viewport.set", &json!({ "handle": vh.hex(), "scale": "1:48", "center": [0, 0] })).unwrap();
+    s.doc_mut()
+        .unwrap()
+        .modify_entity(vh, |e| {
+            if let EntityKind::Viewport(v) = &mut e.kind {
+                v.view_height = 553.238_482_624_106_2;
+                v.height = 11.525_801_736_253_854;
+            }
+        })
+        .unwrap();
+    s.execute("mspace", &json!({ "handle": vh.hex() })).unwrap();
+    assert_eq!(s.anno_view(), Some(48.0));
+}

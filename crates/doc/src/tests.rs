@@ -1327,4 +1327,11 @@ fn a_viewport_zoom_rounded_off_a_listed_scale_takes_that_scale() {
     assert!(!same_factor(zoom, 48.0), "the stored ratio misses 48 by more than same_factor allows");
     assert!(same_factor(d.viewport_anno_factor(zoom), 48.0));
     assert!(same_factor(d.viewport_anno_factor(47.0), 47.0));
+    // Non-finite and non-positive zooms never snap: at infinity the tolerance
+    // comparison is inf <= inf and would take the first listed scale.
+    assert_eq!(d.viewport_anno_factor(f64::INFINITY), f64::INFINITY);
+    assert_eq!(d.viewport_anno_factor(f64::NEG_INFINITY), f64::NEG_INFINITY);
+    assert_eq!(d.viewport_anno_factor(0.0), 0.0);
+    assert_eq!(d.viewport_anno_factor(-3.0), -3.0);
+    assert!(d.viewport_anno_factor(f64::NAN).is_nan());
 }
